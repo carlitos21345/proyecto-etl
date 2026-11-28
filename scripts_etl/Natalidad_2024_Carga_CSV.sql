@@ -19,9 +19,11 @@ CREATE TABLE IF NOT EXISTS poblacion_origen (
 -- Revisar la configuración de la conexión antes de importar.
 SHOW GLOBAL VARIABLES LIKE 'local_infile';
 
--- Cambia las dos rutas por las de tus archivos preparados.
--- Usa / en la ruta. Los CSV preparados usan coma y finales de línea CRLF.
-LOAD DATA LOCAL INFILE 'C:/Users/GAMING RTX/Documents/Codex/2026-11-25/1-descripci-n-del-proyecto-las/work/sql_basico/nacidos_vivos_importar.csv'
+-- IMPORTANTE: '/ruta/a/' es un marcador. Sustitúyelo por la ruta absoluta de la
+-- carpeta datos_resultantes/ de tu copia del repositorio, por ejemplo
+-- 'C:/proyecto-etl/datos_resultantes/...' en Windows (usa / y no \).
+-- Los CSV preparados usan coma y finales de línea CRLF.
+LOAD DATA LOCAL INFILE '/ruta/a/datos_resultantes/nacidos_vivos_importar.csv'
 INTO TABLE nacidos_vivos_origen
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -29,7 +31,7 @@ LINES TERMINATED BY '\r\n'
 IGNORE 1 LINES
 (id_fuente, anio_nac, prov_res);
 
-LOAD DATA LOCAL INFILE 'C:/Users/GAMING RTX/Documents/Codex/2026-11-25/1-descripci-n-del-proyecto-las/work/sql_basico/poblacion_importar.csv'
+LOAD DATA LOCAL INFILE '/ruta/a/datos_resultantes/poblacion_importar.csv'
 INTO TABLE poblacion_origen
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -84,7 +86,10 @@ WHERE p.codigo_provincia IS NULL;
 
 -- ETAPA 3. CARGA
 -- Cargar el resultado en una tabla física, como en la práctica de clase.
-CREATE TABLE IF NOT EXISTS natalidad_integrada AS
+-- Se elimina antes de crearla para que el script se pueda re-ejecutar
+-- y la tabla siempre refleje los datos recién cargados.
+DROP TABLE IF EXISTS natalidad_integrada;
+CREATE TABLE natalidad_integrada AS
 SELECT p.codigo_provincia, p.provincia, p.anio,
        n.nacidos_vivos, p.poblacion_proyectada,
        ROUND(n.nacidos_vivos * 1000.00 / p.poblacion_proyectada, 2)
@@ -106,6 +111,27 @@ SELECT COUNT(*) AS provincias,
        SUM(nacidos_vivos) AS nacimientos_integrados,
        SUM(poblacion_proyectada = 0) AS poblaciones_en_cero
 FROM natalidad_integrada;
+
+-- Total de nacimientos 2024 incluyendo madres residentes en el exterior.
+-- Integrados (215.607) + exterior 2024 (107) = 215.714, cifra publicada por el INEC.
+SELECT (SELECT SUM(nacidos_vivos) FROM natalidad_integrada) AS nacimientos_integrados,
+       (SELECT COUNT(*) FROM nacidos_vivos_origen
+         WHERE TRIM(anio_nac) = '2024'
+           AND UPPER(TRIM(prov_res)) = 'EXTERIOR') AS exterior_2024,
+       (SELECT COUNT(*) FROM nacidos_vivos_origen
+         WHERE TRIM(anio_nac) = '2024') AS total_2024_con_exterior;
+
+-- Población proyectada total de las 24 provincias (esperado: 17.966.573).
+SELECT SUM(poblacion_proyectada) AS poblacion_total
+FROM natalidad_integrada;
+
+-- Filas duplicadas del origen: no se pueden detectar aquí, porque
+-- nacidos_vivos_origen solo conserva 3 columnas (id_fuente es un número
+-- de fila generado por preparar_csv.py). Se verificó sobre el CSV original
+-- de 47 columnas con scripts_etl/validar.py (ver evidencias/validacion_python.txt):
+-- 39 grupos de 2 filas idénticas. Por tipo de embarazo (p_emb): 23 Doble,
+-- 14 Sin Información, 1 Triple y 1 Simple. Se conservan porque el registro
+-- no tiene un identificador único de nacimiento con el que confirmar duplicados.
 
 DESC natalidad_integrada;
 SELECT * FROM natalidad_integrada ORDER BY codigo_provincia;
