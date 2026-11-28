@@ -1,0 +1,26 @@
+# Salida real de scripts_etl/validar.py
+# Comando: python -I scripts_etl/validar.py <originales_descomprimidos> datos_resultantes
+# Ejecutado: 2026-11-28 02:13 UTC | Python 3.13.18 | openpyxl 3.1.5
+
+Columnas del CSV original: 47
+[OK] Filas totales del registro: 217986 (esperado 217986)
+[OK] Registros de otros años de nacimiento: 2272 (esperado 2272)
+[OK] Madres residentes en el exterior (todos los años): 109 (esperado 109)
+[OK] Madres residentes en el exterior (2024): 107 (esperado 107)
+[OK] Grupos de filas idénticas (47 columnas): 39 (esperado 39)
+     Tipo de embarazo en esos grupos: {'Doble': 23, 'Triple': 1, 'Simple': 1, 'Sin Información': 14}
+     Tamaño de los grupos: {2: 39}
+[OK] Nacimientos 2024 integrables (sin exterior ni vacíos): 215607 (esperado 215607)
+[OK] Nacimientos 2024 incluido exterior (cifra INEC): 215714 (esperado 215714)
+[OK] Integrados + exterior 2024: 215714 (esperado 215714)
+Hojas del libro Excel: 39
+[OK] Provincias con población: 24 (esperado 24)
+[OK] Población total proyectada 2024: 17966573 (esperado 17966573)
+[OK] Provincias de nacimientos sin pareja en población: 0 (esperado 0)
+[OK] Nacimientos en la tabla integrada: 215607 (esperado 215607)
+Tasa nacional: 12.0 por 1.000 habitantes
+Mayor natalidad: Napo (19.10); menor: Pichincha (9.63)
+[OK] Filas en natalidad_integrada.csv: 24 (esperado 24)
+[OK] Filas distintas entre lo recalculado y natalidad_integrada.csv: 0 (esperado 0)
+
+RESULTADO: todas las comprobaciones OK
